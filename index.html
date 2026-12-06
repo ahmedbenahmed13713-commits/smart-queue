@@ -1,0 +1,252 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Smart Queue</title>
+
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: Arial, sans-serif;
+      background: #f3f6fb;
+      color: #172033;
+      min-height: 100vh;
+    }
+
+    header {
+      background: #172b4d;
+      color: white;
+      padding: 24px 7%;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    header h1 {
+      font-size: 25px;
+    }
+
+    .connection {
+      font-size: 13px;
+      color: #a7f3d0;
+    }
+
+    main {
+      max-width: 1000px;
+      margin: 55px auto;
+      padding: 0 20px;
+    }
+
+    .welcome {
+      text-align: center;
+      margin-bottom: 35px;
+    }
+
+    .welcome h2 {
+      font-size: 30px;
+      margin-bottom: 10px;
+    }
+
+    .welcome p {
+      color: #64748b;
+    }
+
+    .current-ticket {
+      background: #172b4d;
+      color: white;
+      border-radius: 18px;
+      padding: 35px;
+      text-align: center;
+      margin-bottom: 25px;
+      box-shadow: 0 8px 25px #172b4d20;
+    }
+
+    .current-ticket p {
+      color: #cbd5e1;
+      margin-bottom: 12px;
+    }
+
+    .ticket-number {
+      font-size: 65px;
+      font-weight: bold;
+      color: #60a5fa;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 20px;
+    }
+
+    .card {
+      background: white;
+      padding: 25px;
+      border-radius: 15px;
+      box-shadow: 0 4px 15px #00000008;
+    }
+
+    .card p {
+      color: #64748b;
+      margin-bottom: 12px;
+    }
+
+    .value {
+      font-size: 32px;
+      font-weight: bold;
+    }
+
+    .status {
+      display: inline-block;
+      padding: 8px 15px;
+      border-radius: 20px;
+      background: #dcfce7;
+      color: #15803d;
+      font-weight: bold;
+      font-size: 16px;
+    }
+
+    .footer {
+      text-align: center;
+      color: #94a3b8;
+      margin-top: 40px;
+      font-size: 13px;
+    }
+
+    @media (max-width: 600px) {
+      header {
+        padding: 20px;
+      }
+
+      .grid {
+        grid-template-columns: 1fr;
+      }
+
+      .welcome h2 {
+        font-size: 24px;
+      }
+
+      .ticket-number {
+        font-size: 52px;
+      }
+    }
+  </style>
+</head>
+
+<body>
+
+  <header>
+    <h1>Smart Queue</h1>
+    <span class="connection" id="connection">Connecting...</span>
+  </header>
+
+  <main>
+
+    <section class="welcome">
+      <h2>Welcome to Smart Queue</h2>
+      <p>Follow the queue in real time without waiting in line.</p>
+    </section>
+
+    <section class="current-ticket">
+      <p>CURRENTLY SERVING</p>
+      <div class="ticket-number" id="currentTicket">--</div>
+    </section>
+
+    <section class="grid">
+
+      <div class="card">
+        <p>People Waiting</p>
+        <div class="value" id="waitingCount">--</div>
+      </div>
+
+      <div class="card">
+        <p>Estimated Waiting Time</p>
+        <div class="value" id="estimatedWait">--</div>
+      </div>
+
+      <div class="card">
+        <p>Queue Status</p>
+        <span class="status" id="queueStatus">--</span>
+      </div>
+
+      <div class="card">
+        <p>Total Customers Served</p>
+        <div class="value" id="totalServed">--</div>
+      </div>
+
+    </section>
+
+    <div class="footer">
+      Smart Queue Management System
+    </div>
+
+  </main>
+
+  <script type="module">
+
+    import { initializeApp } from
+      "https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js";
+
+    import { getDatabase, ref, onValue } from
+      "https://www.gstatic.com/firebasejs/13.4.0/firebase-database.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyDmP83aLUR_qm5plAtM0j9yKZOHcTWhK2U",
+      authDomain: "smart-queue-2b6ae.firebaseapp.com",
+      databaseURL: "https://smart-queue-2b6ae-default-rtdb.europe-west1.firebasedatabase.app",
+      projectId: "smart-queue-2b6ae",
+      storageBucket: "smart-queue-2b6ae.firebasestorage.app",
+      messagingSenderId: "959289140845",
+      appId: "1:959289140845:web:e4567295d97d41dac40164"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const database = getDatabase(app);
+
+    const queueRef = ref(database, "queue");
+
+    onValue(queueRef, (snapshot) => {
+
+      const data = snapshot.val();
+
+      if (!data) return;
+
+      document.getElementById("currentTicket").textContent =
+        data.currentTicket || "--";
+
+      document.getElementById("waitingCount").textContent =
+        data.waitingCount ?? 0;
+
+      document.getElementById("estimatedWait").textContent =
+        data.estimatedWait != null
+          ? Number(data.estimatedWait).toFixed(1) + " min"
+          : "--";
+
+      document.getElementById("queueStatus").textContent =
+        data.queueStatus || "--";
+
+      document.getElementById("totalServed").textContent =
+        data.totalServed ?? 0;
+
+      document.getElementById("connection").textContent =
+        "● Live";
+
+    }, (error) => {
+
+      console.error("Firebase error:", error);
+
+      document.getElementById("connection").textContent =
+        "Connection error";
+
+    });
+
+  </script>
+
+</body>
+</html>
